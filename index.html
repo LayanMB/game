@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Which Major Fits You?</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Montserrat', sans-serif;
+      direction: ltr;
+    }
+
+ body {
+  margin: 0;
+  
+  background: url("download.gif") no-repeat center center fixed;
+  background-size: cover;
+  color: #222;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.container {
+  text-align: center;
+  max-width: 600px;
+  width: 90%;
+  
+  background: rgba(255, 255, 255, 0.97); 
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.25);
+  backdrop-filter: blur(4px); 
+  display: none;
+  border: 1px solid rgba(255, 204, 0, 0.3);
+  color: #222; 
+}
+
+
+
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    #start-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 1s ease forwards;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 30px;
+      color: #ffe600;
+      text-shadow: 0 0 12px rgba(255, 230, 0, 0.8);
+    }
+
+    button {
+      background: linear-gradient(90deg, #ffcc00, #ff4f9a);
+      border: none;
+      color: #000;
+      padding: 12px 25px;
+      font-size: 1.1rem;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(255, 200, 0, 0.8);
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(90deg, #ff4f9a, #ffcc00);
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .option {
+  background: rgba(255, 255, 255, 0.3); 
+  border: 1px solid rgba(255, 200, 0, 0.5);
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.3s;
+  color: #222; 
+  font-weight: 500;
+  text-align: center;
+}
+
+.option:hover {
+  background: rgba(255, 255, 0, 0.4); 
+  box-shadow: 0 0 8px rgba(255, 204, 0, 0.8);
+}
+
+.option.selected {
+  background: #ffcc00; 
+  color: #000; 
+  border: 2px solid #ff9900; 
+  box-shadow: 0 0 12px rgba(255, 204, 0, 1);
+}
+
+
+    .result {
+  font-size: 1.6rem;
+  margin-top: 20px;
+  font-weight: 600;
+  color: #222; 
+  text-shadow: none; 
+}
+
+.emoji {
+  font-size: 3.5rem;
+  margin-top: 10px;
+}
+
+#try-again-text {
+  margin-top: 10px;
+  font-size: 1.2rem;
+  color: #ff4f9a;
+  font-weight: bold;
+  display: none;
+}
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="start-screen" class="container" style="display:flex;">
+    <h1>Which Major Fits You?</h1>
+    <button id="start-btn">Start</button>
+  </div>
+
+  <div id="quiz-container" class="container">
+    <h2 id="question">Question text</h2>
+    <div class="options" id="options"></div>
+    <button id="next-btn">Next</button>
+  </div>
+
+  <div id="result-container" class="container">
+    <h2>Your Ideal Major:</h2>
+    <div class="result" id="result"></div>
+    <div class="emoji" id="emoji"></div>
+    <div id="try-again-text"></div>
+    <button onclick="restartQuiz()">Restart</button>
+  </div>
+
+  <canvas id="confetti"></canvas>
+
+  <script>
+    const startScreen = document.getElementById('start-screen');
+    const startBtn = document.getElementById('start-btn');
+    const quizContainer = document.getElementById('quiz-container');
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const nextBtn = document.getElementById('next-btn');
+    const resultContainer = document.getElementById('result-container');
+    const resultEl = document.getElementById('result');
+    const emojiEl = document.getElementById('emoji');
+    const tryAgainText = document.getElementById('try-again-text');
+    const confettiCanvas = document.getElementById('confetti');
+    const ctx = confettiCanvas.getContext('2d');
+
+    const questions = [
+      { text: "You enjoy designing systems and managing data flow.", scores: { IS: 2, CS: 1, IT: 2 }},
+      { text: "You love coding and solving logical problems.", scores: { IS: 0, CS: 3, IT: 2 }},
+      { text: "You are interested in networks and hardware setup.", scores: { IS: 0, CS: 1, IT: 3 }},
+      { text: "You prefer working on user requirements and processes.", scores: { IS: 3, CS: 1, IT: 1 }},
+      { text: "You like developing software or games.", scores: { IS: 1, CS: 3, IT: 1 }},
+      { text: "You enjoy troubleshooting and maintaining systems.", scores: { IS: 1, CS: 1, IT: 3 }},
+    ];
+
+    let currentQuestion = 0;
+    let totalScores = { IS: 0, CS: 0, IT: 0 };
+
+    startBtn.onclick = () => {
+      startScreen.style.display = 'none';
+      quizContainer.style.display = 'block';
+      showQuestion();
+    };
+
+    nextBtn.onclick = () => {
+      const selected = document.querySelector('.option.selected');
+      if (!selected) return alert('Please select an answer!');
+      
+      const selectedScores = JSON.parse(selected.dataset.scores);
+      totalScores.IS += selectedScores.IS;
+      totalScores.CS += selectedScores.CS;
+      totalScores.IT += selectedScores.IT;
+
+      currentQuestion++;
+
+      if (currentQuestion < questions.length) showQuestion();
+      else showResult();
+    };
+
+    function showQuestion() {
+      const q = questions[currentQuestion];
+      questionEl.textContent = q.text;
+      optionsEl.innerHTML = '';
+
+      ['Agree', 'Neutral', 'Disagree'].forEach((choice, i) => {
+        const option = document.createElement('div');
+        option.classList.add('option');
+        const multiplier = [1, 0.5, 0][i];
+        const scores = {
+          IS: q.scores.IS * multiplier,
+          CS: q.scores.CS * multiplier,
+          IT: q.scores.IT * multiplier
+        };
+        option.dataset.scores = JSON.stringify(scores);
+        option.textContent = choice;
+
+        option.onclick = () => {
+          document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+          option.classList.add('selected');
+        };
+
+        optionsEl.appendChild(option);
+      });
+    }
+
+    function showResult() {
+  quizContainer.style.display = 'none';
+  resultContainer.style.display = 'block';
+
+  const maxScore = Math.max(totalScores.IS, totalScores.CS, totalScores.IT);
+  let major = "";
+
+  if (maxScore === totalScores.IT) major = "Information Technology (IT)";
+  else if (maxScore === totalScores.CS) major = "Computer Science (CS)";
+  else major = "Information Systems (IS)";
+
+  resultEl.textContent = major;
+
+  if (major.includes("IT")) {
+    emojiEl.textContent = "🎉✨";
+    document.body.style.background = 'url("splashes.gif") no-repeat center center fixed';
+    document.body.style.backgroundSize = 'cover';
+    launchFireworks(); 
+  } else {
+    emojiEl.textContent = "Try Again 😢";
+    tryAgainText.style.display = "block";
+    document.body.style.background = 'url("loser.gif") no-repeat center center fixed';
+    document.body.style.backgroundSize = 'cover';
+  }
+}
+
+    function restartQuiz() {
+  totalScores = { IS: 0, CS: 0, IT: 0 };
+  currentQuestion = 0;
+  resultContainer.style.display = 'none';
+  startScreen.style.display = 'flex';
+  
+ 
+  document.body.style.background = 'url("download.gif") no-repeat center center fixed';
+  document.body.style.backgroundSize = 'cover';
+  
+
+  const confettiCanvas = document.getElementById('confetti');
+  confettiCanvas.style.display = 'none';
+  const ctx = confettiCanvas.getContext('2d');
+  ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+}
+
+    function launchConfetti() {
+      confettiCanvas.style.display = 'block';
+      const confetti = [];
+
+      for (let i = 0; i < 120; i++) {
+        confetti.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight - window.innerHeight,
+          r: Math.random() * 6 + 2,
+          d: Math.random() * 20 + 10,
+          color: `hsl(${Math.random() * 360},100%,60%)`,
+          tilt: Math.random() * 10 - 10
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confetti.forEach(p => {
+          ctx.beginPath();
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.r, p.r);
+        });
+        update();
+        requestAnimationFrame(draw);
+      }
+
+      function update() {
+        confetti.forEach(p => {
+          p.y += Math.cos(p.d) + 2 + p.r / 2;
+          p.x += Math.sin(0.5);
+          if (p.y > window.innerHeight) p.y = -10;
+        });
+      }
+
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      draw();
+    }
+    function launchFireworks() {
+  const canvas = document.getElementById('confetti');
+  canvas.style.display = 'block';
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const fireworks = [];
+  for (let i = 0; i < 50; i++) {
+    fireworks.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 4 + 1,
+      dx: (Math.random() - 0.5) * 6,
+      dy: (Math.random() - 0.5) * 6,
+      color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    fireworks.forEach(f => {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = f.color;
+      ctx.fill();
+      f.x += f.dx;
+      f.y += f.dy;
+      f.dy += 0.1;
+      if (f.y > canvas.height) f.y = 0;
+    });
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+  </script>
+
+</body>
+</html>
